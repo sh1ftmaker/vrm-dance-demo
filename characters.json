@@ -1,6 +1,9 @@
 {
   "characters": [
-    { "id": "erza", "title": "Erza", "file": "models/erza.vrm" },
+    { "id": "erza", "title": "Erza", "hair": [
+      { "id": "strands", "title": "Strands", "file": "models/erza.vrm" },
+      { "id": "sculpted", "title": "Sculpted", "file": "models/erza-sculpted.vrm" }
+    ] },
     { "id": "darkness", "title": "Darkness", "file": "models/darkness.vrm" }
   ]
 }

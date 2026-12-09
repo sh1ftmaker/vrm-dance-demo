@@ -6,6 +6,7 @@
 //
 // URL parameters (the page keeps them up to date, so the address can be shared):
 //   ?character=<id>     which entry of characters.json to start with
+//   ?hair=<id>          which hair style of that character (when it lists several)
 //   ?dance=<id>         which entry of motion/manifest.json to start with
 //   ?stage=<id>         background (see stages.js)
 //   ?expression=<name>  facial expression to hold
@@ -33,7 +34,7 @@ const ui = {
   loading: $('loading'), status: $('status'), fill: $('fill'), motionName: $('motion-name'), credit: $('motion-credit'),
   open: $('open'), file: $('file'), drop: $('drop'), toast: $('toast'),
   panel: $('panel'), panelToggle: $('panel-toggle'),
-  character: $('character'), motion: $('motion'), expression: $('expression'), strength: $('strength'),
+  character: $('character'), hair: $('hair'), motion: $('motion'), expression: $('expression'), strength: $('strength'),
   stage: $('stage-select'), music: $('music'), musicButton: $('music-button'), volume: $('volume'),
   spin: $('spin'), credits: $('credits'), creditsButton: $('credits-button'), creditsList: $('credits-list'), creditsClose: $('credits-close'),
 };
@@ -214,8 +215,9 @@ function frameAvatar() {
 }
 
 /** Swaps the dancer, keeping the dance and its position. `firstTime` leaves the dance to start(). */
-async function setCharacter(next, firstTime = false) {
-  const loaded = await loadAvatar(next);
+async function setCharacter(next, firstTime = false, hair = next.hairChoice ?? 0) {
+  const style = next.hair?.[hair];
+  const loaded = await loadAvatar(style ? { ...next, url: style.url } : next);
   const resumeAt = action ? action.time : 0;
   if (vrm) {
     if (action) { action.stop(); mixer.uncacheClip(clip); }
@@ -232,8 +234,10 @@ async function setCharacter(next, firstTime = false) {
   if (vrm.lookAt) vrm.lookAt.target = camera; // eyes follow the viewer
   fillExpressions();
   frameAvatar();
-  ui.character.value = String(characters.indexOf(next));
+  if (style) next.hairChoice = hair;
+  showCharacter();
   if (next.id) remember('character', next === characters[0] ? null : next.id);
+  remember('hair', style && hair > 0 ? style.id : null);
   if (!firstTime && entry) await setMotion(entry, resumeAt);
 }
 
@@ -283,6 +287,15 @@ function addEntry(next) {
   return next;
 }
 
+/** Puts the menus back on the dancer on screen: the character, and its hair styles if it has any. */
+function showCharacter() {
+  ui.character.value = String(characters.indexOf(character));
+  const styles = character?.hair ?? [];
+  ui.hair.replaceChildren(...styles.map((s, i) => new Option(s.title, String(i))));
+  ui.hair.value = String(character?.hairChoice ?? 0);
+  ui.hair.closest('label').hidden = styles.length < 2;
+}
+
 /** Runs a change of character or dance behind the loading veil; a failure leaves the old one. */
 async function change(task, what) {
   if (busy) return;
@@ -295,7 +308,7 @@ async function change(task, what) {
     if (!vrm || !clip) { fail(error); return; }
     notify(`Could not use ${what}: ${error?.message ?? error}`);
     ui.motion.value = String(entries.indexOf(entry));
-    ui.character.value = String(characters.indexOf(character));
+    showCharacter();
   } finally {
     busy = false;
   }
@@ -504,7 +517,10 @@ async function loadLists() {
     characters.push({ title: decodeURIComponent(new URL(custom, location.href).pathname.split('/').pop()), url: custom });
   } else {
     const list = await (await fetch(new URL('./characters.json', location.href), { cache: 'no-cache' })).json();
-    for (const c of list.characters) characters.push({ ...c, url: new URL(c.file, location.href).href });
+    for (const c of list.characters) {
+      const hair = (c.hair ?? []).map((h) => ({ ...h, url: new URL(h.file, location.href).href }));
+      characters.push({ ...c, hair, url: new URL(c.file ?? c.hair[0].file, location.href).href });
+    }
   }
   characters.forEach((c, i) => ui.character.add(new Option(c.title, String(i))));
   ui.character.closest('label').hidden = characters.length < 2;
@@ -523,10 +539,10 @@ async function loadLists() {
     startDance = Math.max(0, entries.findIndex((m) => m.id === (params.get('dance') || defaultDance)));
   }
   fillCredits();
-  return {
-    character: characters.find((c) => c.id === params.get('character')) ?? characters[0],
-    dance: entries[startDance],
-  };
+  const character = characters.find((c) => c.id === params.get('character')) ?? characters[0];
+  const hair = character.hair?.findIndex((h) => h.id === params.get('hair')) ?? -1;
+  if (hair > 0) character.hairChoice = hair;
+  return { character, dance: entries[startDance] };
 }
 
 function fillCredits() {
@@ -584,6 +600,10 @@ window.addEventListener('pointerup', () => {
 });
 ui.seek.addEventListener('input', () => { if (clip) seek(ui.seek.valueAsNumber * clip.duration); });
 ui.character.addEventListener('change', () => { const c = characters[Number(ui.character.value)]; change(() => setCharacter(c), c.title); });
+ui.hair.addEventListener('change', () => {
+  const style = character.hair[Number(ui.hair.value)];
+  change(() => setCharacter(character, false, character.hair.indexOf(style)), `${character.title} (${style.title})`);
+});
 ui.motion.addEventListener('change', () => { const m = entries[Number(ui.motion.value)]; change(() => setMotion(m), m.title); });
 ui.expression.addEventListener('change', () => setExpression(ui.expression.value || null));
 ui.stage.addEventListener('change', () => setStage(ui.stage.value));

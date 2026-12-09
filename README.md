@@ -8,6 +8,7 @@ background and the music; everything runs client-side with three.js and three-vr
 ## What you can do
 
 - **Character**: switch between the two bundled avatars, or drop your own `.vrm` on the page.
+- **Hair**: Erza comes with two hair builds, fine strands or a sculpted solid shape.
 - **Dance**: ten dances (Tripo motion presets, a MikuMikuDance motion, and motion capture from
   Bandai Namco Research and the CMU Graphics Lab). Drop a `.vmd`, `.fbx`, `.glb` or `.bvh` file to
   try another one.
@@ -27,6 +28,7 @@ The address bar follows your choices, so a copied link reopens the same scene.
 | Parameter | Meaning |
 | --- | --- |
 | `character` | id from `characters.json` |
+| `hair` | hair style id of that character, e.g. `sculpted` |
 | `dance` | id from `motion/manifest.json` |
 | `stage` | `neon`, `studio`, `sakura`, `beach`, `synthwave`, `city`, `aurora` |
 | `expression` | name of a VRM expression, e.g. `happy` |
@@ -58,7 +60,8 @@ then open `http://localhost:8000/`.
 | `motion/manifest.json` | the dances in the menu, with tempo and credits |
 | `vendor/` | three.js r170, three-vrm, fflate |
 
-To add a character, put the `.vrm` in `models/` and list it in `characters.json`. To add a dance,
+To add a character, put the `.vrm` in `models/` and list it in `characters.json` (a character can
+list several files under `hair` to get a Hair menu). To add a dance,
 put the file in `motion/` and list it in `motion/manifest.json`.
 
 ## Credits and terms
