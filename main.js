@@ -449,7 +449,7 @@ function applySound() {
 
 /** Puts the sound at the position that belongs to dance time `seconds` and (un)pauses it. */
 function syncSound(seconds) {
-  const audible = musicOn && !paused;
+  const audible = musicOn && !paused && !scrubbing;
   if (['song', 'dropped'].includes(resolvedMusic())) {
     if (audio.readyState < 1) return;
     const position = seconds + songOffset;
@@ -574,8 +574,14 @@ for (const s of STAGES) ui.stage.add(new Option(s.title, s.id));
 
 ui.play.addEventListener('click', () => setPaused(!paused));
 ui.restart.addEventListener('click', restart);
-ui.seek.addEventListener('pointerdown', () => { scrubbing = true; });
-window.addEventListener('pointerup', () => { scrubbing = false; });
+// While the slider is held the dance clock stands still; sound stays off until it is let go,
+// or the generated track would replay the same fragment over and over.
+ui.seek.addEventListener('pointerdown', () => { scrubbing = true; if (action) syncSound(action.time); });
+window.addEventListener('pointerup', () => {
+  if (!scrubbing) return;
+  scrubbing = false;
+  if (action) syncSound(action.time);
+});
 ui.seek.addEventListener('input', () => { if (clip) seek(ui.seek.valueAsNumber * clip.duration); });
 ui.character.addEventListener('change', () => { const c = characters[Number(ui.character.value)]; change(() => setCharacter(c), c.title); });
 ui.motion.addEventListener('change', () => { const m = entries[Number(ui.motion.value)]; change(() => setMotion(m), m.title); });
@@ -658,7 +664,7 @@ function frame() {
       }
     }
     danceTime = action ? action.time : 0;
-    if (music.playing) music.sync(danceTime);
+    if (music.playing && !scrubbing) music.sync(danceTime);
     updateFace(dt);
     vrm.update(dt); // humanoid -> look-at -> expressions -> constraints -> spring bones
 
