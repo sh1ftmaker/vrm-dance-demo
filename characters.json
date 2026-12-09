@@ -1,0 +1,6 @@
+{
+  "characters": [
+    { "id": "erza", "title": "Erza", "file": "models/erza.vrm" },
+    { "id": "darkness", "title": "Darkness", "file": "models/darkness.vrm" }
+  ]
+}

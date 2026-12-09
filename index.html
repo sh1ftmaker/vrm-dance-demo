@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VRM dance demo</title>
+<meta name="description" content="Two VRM characters dancing in the browser: pick the dancer, the dance, the expression, the background and the music.">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<style>
+  :root { color-scheme: dark; --glass: rgba(24, 14, 46, 0.66); --line: rgba(255, 255, 255, 0.16); --accent: #ff7fb0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #140b29; color: #fff;
+    font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  [hidden] { display: none !important; }
+
+  #title { position: fixed; top: 16px; left: 18px; right: 70px; pointer-events: none; text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 12px rgba(0, 0, 0, .55); }
+  #title b { display: block; font-size: 17px; letter-spacing: .04em; }
+  #title span { display: block; opacity: .8; font-size: 12px; }
+  #motion-credit { max-width: 46ch; margin-top: 2px; }
+
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 16px;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+
+  #bar { position: fixed; left: 12px; right: 12px; bottom: max(18px, env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; display: flex;
+    align-items: center; gap: 8px; padding: 8px 10px; box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
+  button, select { font: inherit; color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid var(--line);
+    border-radius: 10px; height: 36px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+  select { text-overflow: ellipsis; }
+  select option, select optgroup { color: #fff; background: #241640; }
+  button:hover, select:hover { background: rgba(255, 255, 255, .16); }
+  button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: #2a0b1c; font-weight: 600; }
+  button:disabled, select:disabled { opacity: .4; cursor: default; }
+  input[type="range"] { accent-color: var(--accent); }
+  #play { min-width: 76px; }
+  #seek { width: clamp(80px, 22vw, 280px); }
+  #volume { width: 70px; }
+  #time { font-variant-numeric: tabular-nums; opacity: .8; font-size: 12px; min-width: 78px; text-align: right; }
+
+  #panel-toggle { position: fixed; top: 14px; right: 14px; width: 40px; padding: 0; font-size: 18px; z-index: 2; }
+  #panel { position: fixed; top: 62px; right: 14px; width: min(270px, calc(100vw - 28px)); max-height: calc(100vh - 150px); overflow: auto;
+    padding: 12px; box-sizing: border-box; display: none; flex-direction: column; gap: 10px; }
+  #panel.open { display: flex; }
+  #panel label { display: grid; gap: 4px; font-size: 12px; }
+  #panel label > span { opacity: .75; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+  #panel select { width: 100%; }
+  #panel .row { display: flex; align-items: center; gap: 8px; }
+  #panel .row input[type="range"] { flex: 1; min-width: 0; }
+  #panel .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  #panel .buttons { display: flex; gap: 8px; }
+  #panel .buttons button { flex: 1; }
+
+  #drop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(20, 11, 41, .72); pointer-events: none; z-index: 5; }
+  #drop div { padding: 22px 30px; border: 2px dashed var(--accent); border-radius: 18px; font-size: 17px; background: var(--glass); text-align: center; }
+  #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 10px 14px;
+    border-radius: 12px; background: rgba(60, 16, 34, .92); border: 1px solid rgba(255, 127, 176, .6); z-index: 6; }
+
+  dialog { color: #fff; background: #1d1136; border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; max-width: min(620px, calc(100vw - 32px));
+    max-height: calc(100vh - 60px); box-sizing: border-box; }
+  dialog::backdrop { background: rgba(10, 5, 22, .6); }
+  dialog h2 { margin: 0 0 10px; font-size: 17px; }
+  dialog h3 { margin: 16px 0 6px; font-size: 13px; opacity: .8; text-transform: uppercase; letter-spacing: .04em; }
+  dialog p, dialog li { font-size: 13px; line-height: 1.45; }
+  dialog ul { margin: 0; padding-left: 18px; }
+  dialog a { color: var(--accent); }
+  dialog .close { float: right; margin: -4px -6px 0 12px; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, #4a2377, #140b29 70%);
+    transition: opacity .4s; z-index: 4; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading .box { width: min(320px, 70vw); text-align: center; }
+  #loading .track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); overflow: hidden; margin-top: 12px; }
+  #loading .fill { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  #loading.error .fill { background: #ff5a5a; }
+  #status { white-space: pre-wrap; }
+
+  @media (max-width: 620px) {
+    #time, #volume { display: none; }
+    button, select { padding: 0 9px; }
+    #title #motion-credit { display: none; }
+  }
+  @media (min-width: 900px) { #panel { display: flex; } #panel-toggle { display: none; } #panel { top: 14px; } #title { right: 300px; } }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="title"><b>VRM dance demo</b><span id="motion-name"></span><span id="motion-credit"></span></div>
+
+<button id="panel-toggle" class="glass" type="button" aria-expanded="false" aria-controls="panel" title="Settings" hidden>☰</button>
+
+<div id="panel" class="glass" hidden>
+  <label><span>Character</span><select id="character"></select></label>
+  <label><span>Dance</span><select id="motion"></select></label>
+  <label><span>Expression</span><select id="expression"></select>
+    <div class="row"><input id="strength" type="range" min="0" max="1" step="0.01" value="1" aria-label="Expression strength"></div></label>
+  <label><span>Background</span><select id="stage-select"></select></label>
+  <label><span>Music</span><select id="music"></select></label>
+  <label class="check"><input id="spin" type="checkbox"> Turn the camera slowly</label>
+  <div class="buttons">
+    <button id="open" type="button" title="Load your own avatar (.vrm), motion (.vmd, .fbx, .glb, .bvh) or song (.mp3, .wav). You can also drop files on the page.">Open…</button>
+    <button id="credits-button" type="button">Credits</button>
+  </div>
+  <input id="file" type="file" accept=".vrm,.vmd,.fbx,.glb,.gltf,.bvh,audio/*,.mp3,.wav,.ogg,.m4a" multiple hidden>
+</div>
+
+<div id="bar" class="glass" hidden>
+  <button id="play" type="button" title="Play / pause (Space)">Pause</button>
+  <button id="restart" type="button" title="Restart (R)">Restart</button>
+  <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the dance">
+  <span id="time">0:00 / 0:00</span>
+  <button id="music-button" type="button" aria-pressed="false" title="Music on / off (M)">♪ Music off</button>
+  <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<div id="drop" hidden><div>Drop an avatar (.vrm), a motion (.vmd, .fbx, .glb, .bvh)<br>or a song (.mp3, .wav)</div></div>
+
+<dialog id="credits">
+  <button id="credits-close" class="close" type="button" aria-label="Close">✕</button>
+  <h2>Credits</h2>
+  <p>A browser demo of two VRM characters. Nothing you open or drop here is uploaded: files stay in your browser.</p>
+  <h3>Dances</h3>
+  <ul id="credits-list"></ul>
+  <h3>Music</h3>
+  <p>The backing tracks are generated in your browser as the dance plays; there are no recordings. The one exception is the song that belongs to the WAVEFILE dance, listed above.</p>
+  <h3>Software</h3>
+  <ul>
+    <li><a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT), including its FBX, glTF and BVH loaders</li>
+    <li><a href="https://github.com/pixiv/three-vrm" target="_blank" rel="noopener">three-vrm</a> by pixiv Inc. (MIT)</li>
+    <li><a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a> (MIT)</li>
+  </ul>
+  <p>Full terms for every bundled file are in <a href="./motion/SOURCES.md" target="_blank" rel="noopener">motion/SOURCES.md</a>. The dance data and the song may be used non-commercially only.</p>
+</dialog>
+
+<div id="loading"><div class="box"><div id="status">Loading…</div><div class="track"><div class="fill" id="fill"></div></div></div></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

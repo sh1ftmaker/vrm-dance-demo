@@ -1,0 +1,15 @@
+{
+  "default": "dance_01",
+  "motions": [
+    {"id": "dance_01", "title": "Dance 01", "file": "dance_01.fbx", "track": "pop", "credit": "Tripo Studio motion preset", "bpm": 93.24},
+    {"id": "dance_02", "title": "Dance 02", "file": "dance_02.fbx", "track": "future", "credit": "Tripo Studio motion preset", "bpm": 112.5},
+    {"id": "wavefile", "title": "WAVEFILE", "file": "wavefile_v2.vmd", "song": {"file": "wavefile_short.mp3", "offset": -5.3333, "title": "WAVEFILE (short ver.) by LamazeP"}, "credit": "MikuMikuDance motion by hino, traced from a dance by Kanna; song WAVEFILE by LamazeP", "link": "http://www.nicovideo.jp/watch/sm13147122", "bpm": 135, "beatOffset": 5.3333},
+    {"id": "studio_a", "title": "Studio session A", "file": "bandai_namco_dance-short_normal_001.bvh", "start": 9.5, "end": 62.0, "track": "pop", "credit": "Bandai-Namco-Research-Motiondataset-1 © Bandai Namco Research Inc., CC BY-NC 4.0, trimmed and retargeted", "link": "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset", "bpm": 164.57},
+    {"id": "studio_b", "title": "Studio session B (long)", "file": "bandai_namco_dance-long_normal_001.bvh", "end": 156.5, "track": "citypop", "credit": "Bandai-Namco-Research-Motiondataset-1 © Bandai Namco Research Inc., CC BY-NC 4.0, retargeted", "link": "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset", "bpm": 119.62},
+    {"id": "indian", "title": "Indian dance", "file": "cmu_94_05_indian_dance.bvh", "track": "lofi", "credit": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), clip 94_05, BVH conversion by B. Hahne", "link": "http://mocap.cs.cmu.edu/", "bpm": 102.3},
+    {"id": "salsa", "title": "Salsa", "file": "cmu_60_08_salsa.bvh", "track": "citypop", "credit": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), clip 60_08, BVH conversion by B. Hahne", "link": "http://mocap.cs.cmu.edu/", "bpm": 105.9},
+    {"id": "lambada", "title": "Lambada", "file": "cmu_55_02_lambada.bvh", "track": "citypop", "credit": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), clip 55_02, BVH conversion by B. Hahne", "link": "http://mocap.cs.cmu.edu/", "bpm": 106.3},
+    {"id": "russian", "title": "Russian squat dance", "file": "cmu_90_30_russian_dance.bvh", "track": "chip", "credit": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), clip 90_30, BVH conversion by B. Hahne", "link": "http://mocap.cs.cmu.edu/", "bpm": 112.0},
+    {"id": "modern", "title": "Modern dance", "file": "cmu_05_06_modern_dance.bvh", "track": "lofi", "credit": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), clip 05_06, BVH conversion by B. Hahne", "link": "http://mocap.cs.cmu.edu/", "bpm": 98.6}
+  ]
+}

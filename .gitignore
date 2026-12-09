@@ -1,0 +1,4 @@
+# local check pages, test renders and superseded avatar builds
+_check/
+/avatar*.vrm
+.DS_Store
